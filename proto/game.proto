@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package game;
+
+option go_package = "github.com/tiennm99/260404/pkg/pb";
+
+// Envelope wraps all client-server messages.
+message Envelope {
+  oneof payload {
+    // Client -> Server
+    JoinLobbyRequest join_lobby = 1;
+    LeaveLobbyRequest leave_lobby = 2;
+    ChatMessage chat = 3;
+    QueueRequest queue = 4;
+    CancelQueueRequest cancel_queue = 5;
+    GameAction game_action = 6;
+
+    // Server -> Client
+    LobbyState lobby_state = 10;
+    PlayerJoined player_joined = 11;
+    PlayerLeft player_left = 12;
+    ChatBroadcast chat_broadcast = 13;
+    MatchFound match_found = 14;
+    GameState game_state = 15;
+    GameOver game_over = 16;
+    Error error = 20;
+  }
+}
+
+// --- Client Messages ---
+
+message JoinLobbyRequest {
+  string player_name = 1;
+  string room_id = 2;
+}
+
+message LeaveLobbyRequest {}
+
+message ChatMessage {
+  string text = 1;
+}
+
+message QueueRequest {
+  int32 elo = 1;
+}
+
+message CancelQueueRequest {}
+
+message GameAction {
+  string action_type = 1;
+  bytes data = 2;
+}
+
+// --- Server Messages ---
+
+message LobbyState {
+  string room_id = 1;
+  repeated PlayerInfo players = 2;
+}
+
+message PlayerInfo {
+  string id = 1;
+  string name = 2;
+  int32 elo = 3;
+}
+
+message PlayerJoined {
+  PlayerInfo player = 1;
+}
+
+message PlayerLeft {
+  string player_id = 1;
+}
+
+message ChatBroadcast {
+  string player_id = 1;
+  string player_name = 2;
+  string text = 3;
+  int64 timestamp = 4;
+}
+
+message MatchFound {
+  string session_id = 1;
+  repeated PlayerInfo players = 2;
+}
+
+message GameState {
+  string session_id = 1;
+  bytes state = 2;
+  string current_turn = 3;
+  int32 turn_number = 4;
+}
+
+message GameOver {
+  string session_id = 1;
+  string winner_id = 2;
+  string reason = 3;
+  map<string, int32> scores = 4;
+}
+
+message Error {
+  int32 code = 1;
+  string message = 2;
+}
