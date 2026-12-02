@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tic-Tac-Toe</title>
+  </head>
+  <body>
+    <main>
+      <h1>Tic-Tac-Toe</h1>
+      <p id="status" role="status" aria-live="polite">Connecting…</p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <form id="name-form" hidden>
+        <label for="name-input">Name</label>
+        <input id="name-input" maxlength="32" autocomplete="nickname" required />
+        <button type="submit">Join</button>
+      </form>
+
+      <section id="lobby-panel" hidden>
+        <p id="me"></p>
+        <div class="actions">
+          <button id="find-match" type="button">Find match</button>
+          <button id="cancel" type="button" hidden>Cancel</button>
+          <button id="play-again" type="button" hidden>Play again</button>
+        </div>
+      </section>
+
+      <section id="game-panel" hidden>
+        <p id="players"></p>
+        <p id="timer" aria-live="off"></p>
+        <div id="board" aria-label="Board"></div>
+        <div class="actions">
+          <button id="resign" type="button" hidden>Resign</button>
+        </div>
+      </section>
+
+      <aside id="chat">
+        <h2>Lobby</h2>
+        <ul id="lobby-list"></ul>
+        <ul id="chat-log"></ul>
+        <form id="chat-form">
+          <input id="chat-input" maxlength="500" placeholder="Say something" aria-label="Chat message" disabled />
+          <button type="submit">Send</button>
+        </form>
+      </aside>
+    </main>
+    <footer>Made by <a href="https://miti99.com">miti99</a> with ❤️</footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

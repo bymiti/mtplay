@@ -1,0 +1,157 @@
+:root {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --panel: #ffffff;
+  --border: #cbd5e1;
+  --accent: #2563eb;
+  --error: #b91c1c;
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --fg: #e2e8f0;
+    --muted: #94a3b8;
+    --panel: #1e293b;
+    --border: #334155;
+    --accent: #60a5fa;
+    --error: #f87171;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+
+#status {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--error);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+form,
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--fg);
+}
+
+button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The board is 300px, or the screen width on narrower phones. Phaser
+   scales the canvas to fit it (Phaser.Scale.FIT in main.js). */
+#board {
+  width: min(300px, 100%);
+  aspect-ratio: 1;
+  margin: 8px 0;
+  /* An outline, not a border: Phaser fits the canvas to the whole box. */
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#board canvas {
+  display: block;
+}
+
+#me,
+#players,
+#timer {
+  color: var(--muted);
+}
+
+#timer:empty {
+  display: none;
+}
+
+#chat {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+#lobby-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+#chat-log {
+  max-height: 160px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  word-break: break-word;
+}
+
+#chat-log .mine strong {
+  color: var(--accent);
+}
+
+footer {
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+footer a {
+  color: inherit;
+}

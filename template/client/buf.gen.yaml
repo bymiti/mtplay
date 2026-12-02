@@ -1,0 +1,10 @@
+# Generates src/gen/game_pb.js from the repo's proto/ with protoc-gen-es.
+# Run it with `npm run proto`: npm puts protoc-gen-es on PATH, and buf runs
+# through `go run`.
+version: v2
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt: target=js
+inputs:
+  - directory: ../../proto
