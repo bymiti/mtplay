@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package game;
 
-option go_package = "github.com/tiennm99/260404/pkg/pb";
+option go_package = "github.com/tiennm99dev/mtplay/pkg/pb";
 
 // Envelope wraps all client-server messages.
 message Envelope {
@@ -14,6 +14,7 @@ message Envelope {
     QueueRequest queue = 4;
     CancelQueueRequest cancel_queue = 5;
     GameAction game_action = 6;
+    ResignRequest resign = 7;
 
     // Server -> Client
     LobbyState lobby_state = 10;
@@ -23,6 +24,8 @@ message Envelope {
     MatchFound match_found = 14;
     GameState game_state = 15;
     GameOver game_over = 16;
+    Welcome welcome = 17;
+    PlayerUpdated player_updated = 18;
     Error error = 20;
   }
 }
@@ -40,11 +43,16 @@ message ChatMessage {
   string text = 1;
 }
 
+// QueueRequest enters matchmaking. The server matches on its own rating
+// for the player; a client-supplied elo is ignored.
 message QueueRequest {
-  int32 elo = 1;
+  int32 elo = 1 [deprecated = true];
 }
 
 message CancelQueueRequest {}
+
+// ResignRequest gives up the current game; the opponent wins.
+message ResignRequest {}
 
 message GameAction {
   string action_type = 1;
@@ -52,6 +60,12 @@ message GameAction {
 }
 
 // --- Server Messages ---
+
+// Welcome is the first message on a new connection: the player's own
+// server-assigned identity.
+message Welcome {
+  PlayerInfo player = 1;
+}
 
 message LobbyState {
   string room_id = 1;
@@ -65,6 +79,12 @@ message PlayerInfo {
 }
 
 message PlayerJoined {
+  PlayerInfo player = 1;
+}
+
+// PlayerUpdated carries a room member's new info, such as the rating a
+// finished game changed. It goes to the whole room, that player included.
+message PlayerUpdated {
   PlayerInfo player = 1;
 }
 
@@ -89,16 +109,45 @@ message GameState {
   bytes state = 2;
   string current_turn = 3;
   int32 turn_number = 4;
+  // turn_time_left_ms is how long, in milliseconds, the player to move has
+  // before they forfeit. It is 0 when turns have no limit or the game is over.
+  int32 turn_time_left_ms = 5;
 }
 
+// EndCause says what ended a session. Clients branch on it, not on
+// GameOver.reason: the reason is display text, and a game may use any text,
+// including the session's own.
+enum EndCause {
+  // END_CAUSE_RESULT: the game's rules decided it (Game.Result).
+  END_CAUSE_RESULT = 0;
+  // END_CAUSE_FORFEIT: a player left mid-game; the opponent wins.
+  END_CAUSE_FORFEIT = 1;
+  // END_CAUSE_RESIGN: a player resigned; the opponent wins.
+  END_CAUSE_RESIGN = 2;
+  // END_CAUSE_TIMEOUT: the player to move ran out of time; the opponent wins.
+  END_CAUSE_TIMEOUT = 3;
+  // END_CAUSE_GAME_ERROR: the game's code failed. Nobody wins and ratings
+  // stay.
+  END_CAUSE_GAME_ERROR = 4;
+}
+
+// GameOver ends a session. winner_id is empty for a draw. reason is display
+// text; cause says what ended the game. scores holds each player's rating
+// after the game.
 message GameOver {
   string session_id = 1;
   string winner_id = 2;
   string reason = 3;
   map<string, int32> scores = 4;
+  EndCause cause = 5;
 }
 
 message Error {
   int32 code = 1;
   string message = 2;
+  // request_field is the Envelope field number of the client message the
+  // error answers, such as 4 for queue. It is set when a message over a rate
+  // limit is dropped (code 429), so a client can tell which request was
+  // lost; it is 0 otherwise, or when the dropped frame could not be decoded.
+  int32 request_field = 3;
 }

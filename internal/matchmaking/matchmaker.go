@@ -1,20 +1,32 @@
+// Package matchmaking pairs queued players by server-side Elo rating.
 package matchmaking
 
 import (
+	"log"
+	"runtime/debug"
+	"sort"
+	"strconv"
 	"sync"
 	"time"
 
-	"github.com/tiennm99/260404/internal/player"
-	"github.com/tiennm99/260404/pkg/pb"
+	"github.com/tiennm99dev/mtplay/internal/player"
 )
 
 const (
-	initialRange    = 100  // starting ELO range for matching
-	rangeExpansion  = 50   // ELO range expands by this every tick
-	maxRange        = 500  // maximum ELO range
-	tickInterval    = 2 * time.Second
-	playersPerMatch = 2
+	initialRange   = 100 // starting Elo range for matching
+	rangeExpansion = 50  // range grows by this for each tick waited
+	maxRange       = 500 // range never grows beyond this
+	// DefaultTickInterval is how often the queue is scanned.
+	DefaultTickInterval = 2 * time.Second
 )
+
+// MatchFunc starts a game for matched players, listed in turn order. It runs
+// on the matchmaker goroutine with the queue locked, so it must not block or
+// call back into the Matchmaker. If it returns an error, the players that
+// are still connected go back into the queue with their original wait time.
+// If it panics, the panic is logged, the pair is dropped from the queue and
+// matchmaking carries on.
+type MatchFunc func(players []*player.Player, sessionID string) error
 
 // entry represents a queued player.
 type entry struct {
@@ -23,21 +35,48 @@ type entry struct {
 	queuedAt time.Time
 }
 
-// Matchmaker runs ELO-based matchmaking with expanding range.
+// Config configures a Matchmaker.
+type Config struct {
+	// OnMatch starts a game for each pair. Required.
+	OnMatch MatchFunc
+	// Interval is how often the queue is scanned; DefaultTickInterval when
+	// not positive.
+	Interval time.Duration
+	// InGame, when set, reports players already in a game. They are dropped
+	// from the queue instead of being matched again.
+	InGame func(playerID string) bool
+}
+
+// Matchmaker runs Elo-based matchmaking with a range that widens the longer
+// a player waits.
 type Matchmaker struct {
-	queue   map[string]*entry
+	onMatch  MatchFunc
+	inGame   func(playerID string) bool
+	interval time.Duration
+	stop     chan struct{}
+	stopOnce sync.Once
+
 	mu      sync.Mutex
-	onMatch func(players []*player.Player, sessionID string)
-	stop    chan struct{}
+	queue   map[string]*entry
 	counter int
 }
 
-// New creates a matchmaker. onMatch is called when a match is found.
-func New(onMatch func(players []*player.Player, sessionID string)) *Matchmaker {
+// New creates a matchmaker.
+func New(cfg Config) *Matchmaker {
+	interval := cfg.Interval
+	if interval <= 0 {
+		interval = DefaultTickInterval
+	}
+	inGame := cfg.InGame
+	if inGame == nil {
+		inGame = func(string) bool { return false }
+	}
 	return &Matchmaker{
-		queue:   make(map[string]*entry),
-		onMatch: onMatch,
-		stop:    make(chan struct{}),
+		onMatch:  cfg.OnMatch,
+		inGame:   inGame,
+		interval: interval,
+		queue:    make(map[string]*entry),
+		stop:     make(chan struct{}),
 	}
 }
 
@@ -46,27 +85,41 @@ func (m *Matchmaker) Start() {
 	go m.loop()
 }
 
-// Stop halts the matchmaking loop.
+// Stop halts the matchmaking loop. Safe to call more than once.
 func (m *Matchmaker) Stop() {
-	close(m.stop)
+	m.stopOnce.Do(func() { close(m.stop) })
 }
 
-// Enqueue adds a player to the matchmaking queue.
-func (m *Matchmaker) Enqueue(p *player.Player, elo int32) {
+// Enqueue adds a player to the queue at their current server-side rating.
+// Queueing again while already queued keeps the original wait time.
+func (m *Matchmaker) Enqueue(p *player.Player) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.queue[p.ID] = &entry{player: p, elo: elo, queuedAt: time.Now()}
+	if e, ok := m.queue[p.ID]; ok {
+		e.elo = p.Elo()
+		return
+	}
+	m.queue[p.ID] = &entry{player: p, elo: p.Elo(), queuedAt: time.Now()}
 }
 
-// Dequeue removes a player from the matchmaking queue.
-func (m *Matchmaker) Dequeue(playerID string) {
+// Dequeue removes a player from the queue and reports whether they were in it.
+func (m *Matchmaker) Dequeue(playerID string) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	_, ok := m.queue[playerID]
 	delete(m.queue, playerID)
+	return ok
+}
+
+// Len returns the number of queued players.
+func (m *Matchmaker) Len() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.queue)
 }
 
 func (m *Matchmaker) loop() {
-	ticker := time.NewTicker(tickInterval)
+	ticker := time.NewTicker(m.interval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -78,93 +131,92 @@ func (m *Matchmaker) loop() {
 	}
 }
 
+// rangeFor returns how far from its rating an entry accepts an opponent.
+func (m *Matchmaker) rangeFor(e *entry, now time.Time) int64 {
+	r := int64(initialRange) + int64(now.Sub(e.queuedAt)/m.interval)*rangeExpansion
+	if r > maxRange {
+		r = maxRange
+	}
+	return r
+}
+
+// tick pairs players. Entries are visited longest-waiting first (ties by
+// ID), and each takes the closest-rated opponent that is within the wider
+// of the two players' ranges, so the result never depends on map order.
 func (m *Matchmaker) tick() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	now := time.Now()
-	matched := make(map[string]bool)
-
-	// Try to find pairs.
-	ids := make([]string, 0, len(m.queue))
-	for id := range m.queue {
-		ids = append(ids, id)
-	}
-
-	for i := 0; i < len(ids); i++ {
-		if matched[ids[i]] {
+	entries := make([]*entry, 0, len(m.queue))
+	for _, e := range m.queue {
+		if e.player.Closed() || m.inGame(e.player.ID) {
+			delete(m.queue, e.player.ID)
 			continue
 		}
-		e1 := m.queue[ids[i]]
-		waitDuration := now.Sub(e1.queuedAt)
-		eloRange := int32(initialRange) + int32(waitDuration/tickInterval)*int32(rangeExpansion)
-		if eloRange > maxRange {
-			eloRange = maxRange
+		entries = append(entries, e)
+	}
+	sort.Slice(entries, func(i, j int) bool {
+		if !entries[i].queuedAt.Equal(entries[j].queuedAt) {
+			return entries[i].queuedAt.Before(entries[j].queuedAt)
 		}
+		return entries[i].player.ID < entries[j].player.ID
+	})
 
-		for j := i + 1; j < len(ids); j++ {
-			if matched[ids[j]] {
+	matched := make(map[string]bool)
+	for i, e1 := range entries {
+		if matched[e1.player.ID] {
+			continue
+		}
+		best := -1
+		var bestDiff int64
+		for j, e2 := range entries {
+			if j == i || matched[e2.player.ID] {
 				continue
 			}
-			e2 := m.queue[ids[j]]
-			diff := e1.elo - e2.elo
+			diff := int64(e1.elo) - int64(e2.elo)
 			if diff < 0 {
 				diff = -diff
 			}
-			if diff <= eloRange {
-				matched[ids[i]] = true
-				matched[ids[j]] = true
+			limit := max(m.rangeFor(e1, now), m.rangeFor(e2, now))
+			if diff <= limit && (best < 0 || diff < bestDiff) {
+				best, bestDiff = j, diff
+			}
+		}
+		if best < 0 {
+			continue
+		}
+		e2 := entries[best]
+		matched[e1.player.ID] = true
+		matched[e2.player.ID] = true
+		delete(m.queue, e1.player.ID)
+		delete(m.queue, e2.player.ID)
 
-				m.counter++
-				sessionID := generateSessionID(m.counter)
-				players := []*player.Player{e1.player, e2.player}
-
-				// Notify players.
-				infos := make([]*pb.PlayerInfo, len(players))
-				for k, p := range players {
-					infos[k] = p.Info()
+		m.counter++
+		players := []*player.Player{e1.player, e2.player}
+		panicked, err := m.callOnMatch(players, generateSessionID(m.counter))
+		if !panicked && err != nil {
+			for _, e := range []*entry{e1, e2} {
+				if !e.player.Closed() {
+					m.queue[e.player.ID] = e
 				}
-				matchMsg := &pb.Envelope{
-					Payload: &pb.Envelope_MatchFound{
-						MatchFound: &pb.MatchFound{
-							SessionId: sessionID,
-							Players:   infos,
-						},
-					},
-				}
-				for _, p := range players {
-					_ = p.Send(matchMsg)
-				}
-
-				// Callback to create game session.
-				go m.onMatch(players, sessionID)
-				break
 			}
 		}
 	}
+}
 
-	// Remove matched players from queue.
-	for id := range matched {
-		delete(m.queue, id)
-	}
+// callOnMatch runs onMatch and reports whether it panicked. A panicking
+// match is not requeued, since it would most likely panic again.
+func (m *Matchmaker) callOnMatch(players []*player.Player, sessionID string) (panicked bool, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("matchmaker: match %s panicked: %v\n%s", sessionID, r, debug.Stack())
+			panicked = true
+		}
+	}()
+	return false, m.onMatch(players, sessionID)
 }
 
 func generateSessionID(counter int) string {
-	return "game-" + time.Now().Format("20060102-150405") + "-" + itoa(counter)
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	buf := make([]byte, 0, 10)
-	for n > 0 {
-		buf = append(buf, byte('0'+n%10))
-		n /= 10
-	}
-	// reverse
-	for i, j := 0, len(buf)-1; i < j; i, j = i+1, j-1 {
-		buf[i], buf[j] = buf[j], buf[i]
-	}
-	return string(buf)
+	return "game-" + time.Now().Format("20060102-150405") + "-" + strconv.Itoa(counter)
 }

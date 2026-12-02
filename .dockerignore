@@ -1,0 +1,7 @@
+.git
+.tmp
+template/client/node_modules
+template/client/test-results
+template/client/playwright-report
+template/client/static/dist
+template/client/.tmp
