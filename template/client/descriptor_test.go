@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/bufbuild/protocompile"
-	"github.com/tiennm99dev/mtplay/pkg/pb"
+	"github.com/bymiti/mtplay/pkg/pb"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/types/descriptorpb"

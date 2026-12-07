@@ -16,12 +16,12 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/tiennm99dev/mtplay/internal/game"
-	"github.com/tiennm99dev/mtplay/internal/player"
-	"github.com/tiennm99dev/mtplay/internal/server"
-	"github.com/tiennm99dev/mtplay/internal/ws"
-	"github.com/tiennm99dev/mtplay/pkg/pb"
-	"github.com/tiennm99dev/mtplay/template/tictactoe"
+	"github.com/bymiti/mtplay/internal/game"
+	"github.com/bymiti/mtplay/internal/player"
+	"github.com/bymiti/mtplay/internal/server"
+	"github.com/bymiti/mtplay/internal/ws"
+	"github.com/bymiti/mtplay/pkg/pb"
+	"github.com/bymiti/mtplay/template/tictactoe"
 	"google.golang.org/protobuf/proto"
 )
 

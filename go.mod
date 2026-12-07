@@ -1,4 +1,4 @@
-module github.com/tiennm99dev/mtplay
+module github.com/bymiti/mtplay
 
 go 1.26.0
 

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiennm99dev/mtplay/internal/player"
+	"github.com/bymiti/mtplay/internal/player"
 )
 
 const (

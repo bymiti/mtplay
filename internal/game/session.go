@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/tiennm99dev/mtplay/internal/player"
-	"github.com/tiennm99dev/mtplay/pkg/pb"
+	"github.com/bymiti/mtplay/internal/player"
+	"github.com/bymiti/mtplay/pkg/pb"
 )
 
 var (

@@ -60,7 +60,7 @@ inside `chess/`):
    ratings, game over, and a panic in your code (that game ends with an
    error; the server keeps running).
 2. Rename `cmd/tictactoe/` (for example to `cmd/chess/`). In its `main.go`,
-   change the imports `github.com/tiennm99dev/mtplay/template/client` and
+   change the imports `github.com/bymiti/mtplay/template/client` and
    `.../template/tictactoe` to your copy's `client` and rules packages, and
    pass your factory; otherwise the binary still embeds the template's client
    and rules. Its integration test (`main_test.go`) plays tic-tac-toe, so

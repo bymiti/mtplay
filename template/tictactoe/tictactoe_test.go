@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/tiennm99dev/mtplay/pkg/pb"
+	"github.com/bymiti/mtplay/pkg/pb"
 )
 
 var ids = []string{"x", "o"}

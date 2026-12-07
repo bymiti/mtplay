@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/tiennm99dev/mtplay/internal/game/nim"
-	"github.com/tiennm99dev/mtplay/internal/server"
+	"github.com/bymiti/mtplay/internal/game/nim"
+	"github.com/bymiti/mtplay/internal/server"
 )
 
 func main() {

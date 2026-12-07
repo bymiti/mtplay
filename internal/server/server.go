@@ -16,11 +16,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/tiennm99dev/mtplay/internal/game"
-	"github.com/tiennm99dev/mtplay/internal/lobby"
-	"github.com/tiennm99dev/mtplay/internal/matchmaking"
-	"github.com/tiennm99dev/mtplay/internal/player"
-	"github.com/tiennm99dev/mtplay/internal/ws"
+	"github.com/bymiti/mtplay/internal/game"
+	"github.com/bymiti/mtplay/internal/lobby"
+	"github.com/bymiti/mtplay/internal/matchmaking"
+	"github.com/bymiti/mtplay/internal/player"
+	"github.com/bymiti/mtplay/internal/ws"
 )
 
 // Config holds what New needs. Only Game is required.

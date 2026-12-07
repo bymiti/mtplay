@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/tiennm99dev/mtplay/internal/server"
-	"github.com/tiennm99dev/mtplay/template/client"
-	"github.com/tiennm99dev/mtplay/template/tictactoe"
+	"github.com/bymiti/mtplay/internal/server"
+	"github.com/bymiti/mtplay/template/client"
+	"github.com/bymiti/mtplay/template/tictactoe"
 )
 
 const (

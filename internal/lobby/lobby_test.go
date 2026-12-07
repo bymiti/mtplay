@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tiennm99dev/mtplay/internal/lobby"
-	"github.com/tiennm99dev/mtplay/internal/player"
-	"github.com/tiennm99dev/mtplay/internal/player/playertest"
+	"github.com/bymiti/mtplay/internal/lobby"
+	"github.com/bymiti/mtplay/internal/player"
+	"github.com/bymiti/mtplay/internal/player/playertest"
 )
 
 func TestJoinSendsStateAndAnnounces(t *testing.T) {

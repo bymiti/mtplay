@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package game;
 
-option go_package = "github.com/tiennm99dev/mtplay/pkg/pb";
+option go_package = "github.com/bymiti/mtplay/pkg/pb";
 
 // Envelope wraps all client-server messages.
 message Envelope {

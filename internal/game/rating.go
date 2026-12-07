@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"github.com/tiennm99dev/mtplay/internal/player"
+	"github.com/bymiti/mtplay/internal/player"
 )
 
 // kFactor is how far one game can move a rating.

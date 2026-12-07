@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/tiennm99dev/mtplay/pkg/pb"
+	"github.com/bymiti/mtplay/pkg/pb"
 )
 
 func TestApplyRejectsInvalidMoves(t *testing.T) {

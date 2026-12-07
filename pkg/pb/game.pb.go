@@ -1453,7 +1453,7 @@ const file_game_proto_rawDesc = "" +
 	"\x11END_CAUSE_FORFEIT\x10\x01\x12\x14\n" +
 	"\x10END_CAUSE_RESIGN\x10\x02\x12\x15\n" +
 	"\x11END_CAUSE_TIMEOUT\x10\x03\x12\x18\n" +
-	"\x14END_CAUSE_GAME_ERROR\x10\x04B&Z$github.com/tiennm99dev/mtplay/pkg/pbb\x06proto3"
+	"\x14END_CAUSE_GAME_ERROR\x10\x04B!Z\x1fgithub.com/bymiti/mtplay/pkg/pbb\x06proto3"
 
 var (
 	file_game_proto_rawDescOnce sync.Once
